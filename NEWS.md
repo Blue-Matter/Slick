@@ -32,6 +32,7 @@
 
 ## Bug fixes
 
+- `plotQuilt()` and `plotSpider()` now handle missing performance-indicator values.
 - `plotBoxplot()` now works when `PI` has more than one value.
 - `plotKobe()`: the `OMs` argument is now used when it includes `NA` values.
 - `plotQuilt()`: fixed the lower limit of the color shading when `MinValue` was set,

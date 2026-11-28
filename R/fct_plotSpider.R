@@ -9,7 +9,13 @@
 #
 
 normalize <- function(x) {
-  return((x- min(x, na.rm=TRUE)) /(max(x, na.rm=TRUE)-min(x, na.rm=TRUE)))
+  if (all(is.na(x))) return(x)
+
+  min_x <- min(x, na.rm=TRUE)
+  max_x <- max(x, na.rm=TRUE)
+  if (min_x == max_x) return(ifelse(is.na(x), NA_real_, 1))
+
+  (x - min_x) / (max_x - min_x)
 }
 
 calcCoord <- function(vert, pm) {
@@ -179,14 +185,20 @@ plotSpider <- function(slick,
     cli::cli_abort('`Spider` in this `Slick` object is incomplete. Use  {.code Check(slick)}')
 
   Values <-  Value(spider)
-  maxVal <- max(Values)
-  minVal <- min(Values)
+  finite_values <- Values[is.finite(Values)]
+  if (length(finite_values) == 0) {
+    cli::cli_abort('`Spider` in this `Slick` object has no finite performance indicator values')
+  }
+
+  maxVal <- max(finite_values)
+  minVal <- min(finite_values)
   if (minVal<0)
     cli::cli_abort('PI Values cannot be negative')
   if (maxVal<=1) {
     Values <- Values * 100
+    maxVal <- maxVal * 100
   }
-  if (max(Values)>100) {
+  if (maxVal>100) {
     cli::cli_abort('PI Values cannot be >100')
   }
 
@@ -204,7 +216,7 @@ plotSpider <- function(slick,
 
     if (relScale) {
       Values <- apply(Values, 2, normalize) * 100
-      Values[!is.finite(Values)] <- 100
+      Values[!is.finite(Values) & !is.na(Values)] <- 100
     }
 
     nMP <- nrow(Values)

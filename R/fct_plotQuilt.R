@@ -86,8 +86,13 @@ plotQuilt <- function(slick,
 
   rownames(Values) <- MP_lab
 
-  PIMins <- as.numeric(apply(Values, 2, min))
-  PIMaxs <- as.numeric(apply(Values, 2, max))
+  has_values <- vapply(seq_len(nPI), function(i) any(!is.na(Values[, i])), logical(1))
+  PIMins <- unname(vapply(seq_len(nPI), function(i) {
+    if (has_values[i]) min(Values[, i], na.rm = TRUE) else NA_real_
+  }, numeric(1)))
+  PIMaxs <- unname(vapply(seq_len(nPI), function(i) {
+    if (has_values[i]) max(Values[, i], na.rm = TRUE) else NA_real_
+  }, numeric(1)))
 
 
   if (minmax) {
@@ -115,8 +120,10 @@ plotQuilt <- function(slick,
     }
   }
 
-  minVal[minVal>PIMins] <- PIMins[minVal>PIMins]
-  maxVal[maxVal<PIMaxs] <- PIMaxs[maxVal<PIMaxs]
+  i <- which(has_values & minVal > PIMins)
+  minVal[i] <- PIMins[i]
+  i <- which(has_values & maxVal < PIMaxs)
+  maxVal[i] <- PIMaxs[i]
 
   metadata_pm <- Metadata(quilt)
   metadata_pm$MinValue <- minVal
@@ -126,6 +133,8 @@ plotQuilt <- function(slick,
   if (shading) {
     shading_list <- vector('list', nPI)
     for (i in 1:nPI) {
+      if (!has_values[i]) next
+
       shading_list[[i]]$cuts <- seq(minVal[i], maxVal[i], length.out=11)
       if (length(unique(shading_list[[i]]$cuts)) !=11) {
 
@@ -205,6 +214,8 @@ plotQuilt <- function(slick,
 
   if (shading) {
     for (i in 1:nPI) {
+      if (!has_values[i]) next
+
       if (length(shading_list[[i]]$values)==1) {
         table <- table |>
           DT::formatStyle(i,
